@@ -1,0 +1,6 @@
+{ "schemaVersion": 1, "id": "moonvisual", "version": "1.0.0", "name": "Moon Visual",
+  "description": "Visual mod with its own menu, HUD and effects.", "environment": "client",
+  "icon": "assets/moonvisual/textures/logo.png",
+  "entrypoints": { "client": ["dev.moonvisual.MoonVisualClient"] },
+  "mixins": ["moonvisual.mixins.json"],
+  "depends": { "fabricloader": ">=0.16.0", "minecraft": "1.21.4", "java": ">=21", "fabric-api": "*" } }

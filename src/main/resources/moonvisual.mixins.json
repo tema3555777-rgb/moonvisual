@@ -1,0 +1,2 @@
+{ "required": true, "package": "dev.moonvisual.mixin", "compatibilityLevel": "JAVA_21",
+  "client": ["CrosshairMixin", "TimeMixin", "WeatherMixin"], "injectors": { "defaultRequire": 1 } }
