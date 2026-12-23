@@ -43,6 +43,7 @@ public final class ConfigManager {
             JsonObject o = new JsonObject();
             if (m.enabled != null) o.addProperty(m.enabled.name, m.enabled.write());
             for (Setting s : m.settings) o.addProperty(s.name, s.write());
+            if (m.enabled != null) o.addProperty("Bind", m.key);
             root.add(m.name, o);
         }
         try {
@@ -60,6 +61,7 @@ public final class ConfigManager {
                 if (!(root.get(m.name) instanceof JsonObject o)) continue;
                 if (m.enabled != null) apply(o, m.enabled);
                 for (Setting s : m.settings) apply(o, s);
+                if (m.enabled != null && o.get("Bind") instanceof JsonPrimitive p && p.isNumber()) m.key = p.getAsInt();
             }
             return true;
         } catch (IOException | RuntimeException e) { log(e); return false; }

@@ -4,6 +4,7 @@ import dev.moonvisual.MoonVisualClient;
 import dev.moonvisual.module.*;
 import dev.moonvisual.module.Module;
 import dev.moonvisual.setting.*;
+import dev.moonvisual.util.Binds;
 import java.util.*;
 import java.util.function.DoubleConsumer;
 import net.minecraft.client.gui.DrawContext;
@@ -14,7 +15,7 @@ import org.lwjgl.glfw.GLFW;
 
 /** Immediate-mode menu: each frame draws the rows and records their click areas. */
 public final class MoonScreen extends Screen {
-    private static final int W = 360, H = 230, SIDE = 96;
+    private static final int W = 380, H = 238, SIDE = 96;
 
     private interface Action { void run(double mouseX); }
     private record Hit(int x, int y, int w, int h, Action action) {
@@ -25,7 +26,7 @@ public final class MoonScreen extends Screen {
     private final Map<Object, Anim> anims = new HashMap<>();
     private final Anim open = new Anim(0), page = new Anim(0);
     private Category category = Category.HUD;
-    private Module expanded;
+    private Module expanded, binding;
     private Setting openSetting;
     private Action drag;
     private List<String> profiles = List.of();
@@ -83,13 +84,13 @@ public final class MoonScreen extends Screen {
         Draw.logo(c, x + 8, y + 8, 24, Draw.fade(0xFFFFFFFF, alpha));
         label(c, "MOON VISUAL", x + 35, y + 16, ink());
 
-        int ty = y + 40;
+        int ty = y + 36;
         for (Category cat : Category.values()) {
-            button(c, cat, cat.title, x + 8, ty, SIDE - 16, 22, cat == category, m -> {
-                category = cat; expanded = null; openSetting = null; scroll = 0; page.set(0);
+            button(c, cat, cat.title, x + 8, ty, SIDE - 16, 20, cat == category, m -> {
+                category = cat; binding = null; status = ""; expanded = null; openSetting = null; scroll = 0; page.set(0);
                 if (cat == Category.PROFILES) profiles = MoonVisualClient.config.profileNames();
             });
-            ty += 25;
+            ty += 22;
         }
 
         int cx = x + SIDE + Math.round((1 - page.update(1, dt)) * 18), cw = W - SIDE - 8;
@@ -98,6 +99,7 @@ public final class MoonScreen extends Screen {
         int sideHits = hits.size();
         int row = top - scroll;
         if (category == Category.PROFILES) row = drawProfiles(c, cx, row, cw);
+        else if (category == Category.KEYBINDS) row = drawBinds(c, cx, row, cw);
         else {
             for (Module m : MoonVisualClient.MODULES.all) {
                 if (m.category == category) row = drawModule(c, m, cx, row, cw);
@@ -105,6 +107,10 @@ public final class MoonScreen extends Screen {
             if (category == Category.SETTINGS) row = drawKeyRow(c, cx, row, cw);
         }
         c.disableScissor();
+        if (category != Category.KEYBINDS && category != Category.PROFILES && !status.isEmpty()) {
+            box(c, x + SIDE, y + H + 3, W - SIDE, 14, 4, card());
+            label(c, status, x + SIDE + 5, y + H + 6, ink());
+        }
         contentHeight = row + scroll - top;
         scroll = Math.max(0, Math.min(scroll, contentHeight - (bottom - top)));
         // Rows scrolled out of view must not be clickable.
@@ -117,14 +123,41 @@ public final class MoonScreen extends Screen {
         box(c, x, y, w, 24, 6, Draw.mix(card(), Palette.accent(), t * 0.2f));
         label(c, m.name, x + 9, y + 8, ink());
         if (m.enabled != null) {
-            hits.add(new Hit(x, y, w - 34, 24, a -> { expanded = expanded == m ? null : m; openSetting = null; }));
+            bindButton(c, m, x + w - 98, y + 4);
+            hits.add(new Hit(x, y, w - 102, 24, a -> { expanded = expanded == m ? null : m; openSetting = null; }));
             toggle(c, m.enabled, x + w - 32, y + 6);
         }
         y += 27;
         if (opened) {
             for (Setting s : m.settings) y = drawSetting(c, s, x + 6, y, w - 12);
+            if (m instanceof TargetHud hud && client.player != null) {
+                button(c, "drag", "Drag with mouse", x + 6, y, 100, 16, false,
+                        a -> client.setScreen(new HudEditScreen(hud, this)));
+            }
             button(c, "reset" + m.name, "Reset", x + w - 56, y, 50, 16, false, a -> m.reset());
             y += 21;
+        }
+        return y;
+    }
+
+    private void bindButton(DrawContext c, Module m, int x, int y) {
+        String text = binding == m ? "Press..." : Binds.name(m.key);
+        while (text.length() > 1 && Draw.width(text) > 48) text = text.substring(0, text.length() - 1);
+        button(c, "bind" + m.name, text, x, y, 60, 16, binding == m, a -> {
+            binding = m;
+            status = "Press a key. Delete removes, Esc cancels";
+        });
+    }
+
+    private int drawBinds(DrawContext c, int x, int y, int w) {
+        label(c, status.isEmpty() ? "Click a button, then press a key" : status, x + 3, y + 3, ink());
+        y += 17;
+        for (Module m : MoonVisualClient.MODULES.all) {
+            if (m.enabled == null) continue;
+            box(c, x, y, w, 20, 5, card());
+            label(c, m.name, x + 8, y + 6, ink());
+            bindButton(c, m, x + w - 64, y + 2);
+            y += 23;
         }
         return y;
     }
@@ -240,8 +273,22 @@ public final class MoonScreen extends Screen {
         return true;
     }
     @Override public boolean keyPressed(int key, int scan, int mods) {
+        if (binding != null) {
+            if (key == GLFW.GLFW_KEY_DELETE || key == GLFW.GLFW_KEY_BACKSPACE) {
+                binding.key = -1;
+                status = "Removed";
+            } else if (key != GLFW.GLFW_KEY_ESCAPE && key >= 0) {
+                String used = Binds.conflict(client, binding, key, scan);
+                if (used == null) { binding.key = key; status = "Saved"; }
+                else status = "Key is used by: " + used;
+            } else status = "";
+            binding = null;
+            MoonVisualClient.config.save();
+            return true;
+        }
         if (listeningKey) {
-            if (key != GLFW.GLFW_KEY_ESCAPE) {
+            boolean taken = MoonVisualClient.MODULES.all.stream().anyMatch(m -> m.key == key);
+            if (key != GLFW.GLFW_KEY_ESCAPE && !taken) {
                 MoonVisualClient.menuKey.setBoundKey(InputUtil.fromKeyCode(key, scan));
                 net.minecraft.client.option.KeyBinding.updateKeysByCode();
                 client.options.write();
