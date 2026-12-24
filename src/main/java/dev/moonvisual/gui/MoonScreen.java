@@ -8,6 +8,7 @@ import dev.moonvisual.module.Module;
 import dev.moonvisual.setting.*;
 import dev.moonvisual.util.Binds;
 import java.util.*;
+import java.util.Locale;
 import java.util.function.DoubleConsumer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -28,7 +29,10 @@ public final class MoonScreen extends Screen {
     private final Map<Object, Anim> anims = new HashMap<>();
     private final Anim open = new Anim(0), page = new Anim(0);
     private Category category = Category.HUD;
-    private Module expanded, binding;
+    private Module expanded, binding, reveal;
+    private String search = "";
+    private boolean searching;
+    private int jumpTo = -1;
     private Setting openSetting;
     private Action drag;
     private List<String> profiles = List.of();
@@ -87,20 +91,26 @@ public final class MoonScreen extends Screen {
         label(c, "MOON VISUAL", x + 35, y + 16, ink());
 
         int ty = y + 36;
+
         for (Category cat : Category.values()) {
-            button(c, cat, tr(cat.title), x + 8, ty, SIDE - 16, 20, cat == category, m -> {
-                category = cat; binding = null; status = ""; expanded = null; openSetting = null; scroll = 0; page.set(0);
+            button(c, cat, tr(cat.title), x + 8, ty, SIDE - 16, 16, cat == category, m -> {
+                search = ""; searching = false; category = cat; binding = null; status = ""; expanded = null; openSetting = null; scroll = 0; page.set(0);
                 if (cat == Category.PROFILES) profiles = MoonVisualClient.config.profileNames();
             });
-            ty += 22;
+            ty += 18;
         }
 
         int cx = x + SIDE + Math.round((1 - page.update(1, dt)) * 18), cw = W - SIDE - 8;
-        int top = y + 8, bottom = y + H - 8;
+        boolean find = over(cx, y + 8, cw, 16);
+        box(c, cx, y + 8, cw, 16, 5, searching ? Draw.mix(card(), Palette.accent(), 0.35f) : find ? Draw.mix(card(), Palette.accent(), 0.2f) : card());
+        label(c, search.isEmpty() && !searching ? tr("Search") : search + (searching ? "_" : ""), cx + 7, y + 12, ink());
+        hits.add(new Hit(cx, y + 8, cw, 16, a -> searching = true));
+        int top = y + 28, bottom = y + H - 8;
         c.enableScissor(x + SIDE, top, x + W - 4, bottom);
         int sideHits = hits.size();
         int row = top - scroll;
-        if (category == Category.PROFILES) row = drawProfiles(c, cx, row, cw);
+        if (!search.isBlank()) row = drawSearch(c, cx, row, cw);
+        else if (category == Category.PROFILES) row = drawProfiles(c, cx, row, cw);
         else if (category == Category.KEYBINDS) row = drawBinds(c, cx, row, cw);
         else {
             for (Module m : MoonVisualClient.MODULES.all) {
@@ -116,11 +126,13 @@ public final class MoonScreen extends Screen {
         contentHeight = row + scroll - top;
         scroll = Math.max(0, Math.min(scroll, contentHeight - (bottom - top)));
         // Rows scrolled out of view must not be clickable.
+        if (jumpTo >= 0) { scroll = jumpTo; jumpTo = -1; }
         hits.subList(sideHits, hits.size()).removeIf(h -> h.y() + h.h() <= top || h.y() >= bottom);
     }
 
     private int drawModule(DrawContext c, Module m, int x, int y, int w) {
         boolean opened = expanded == m || m.enabled == null;
+        if (reveal == m) { jumpTo = Math.max(0, y + scroll - (py() + 28)); reveal = null; }
         float t = hover(m, over(x, y, w, 24));
         box(c, x, y, w, 24, 6, Draw.mix(card(), Palette.accent(), t * 0.2f));
         label(c, tr(m.name), x + 9, y + 8, ink());
@@ -132,6 +144,14 @@ public final class MoonScreen extends Screen {
         y += 27;
         if (opened) {
             for (Setting s : m.settings) y = drawSetting(c, s, x + 6, y, w - 12);
+            if (m instanceof KillEffects kill) {
+                button(c, "killtest", tr("Preview"), x + 6, y, 100, 16, false, a -> kill.preview(client));
+            }
+            if (m instanceof SwordSkins swords) {
+                box(c, x + 6, y, 40, 40, 6, card());
+                if (alpha > 0.9f) Draw.image(c, swords.preview(), x + 10, y + 4, 32);
+                y += 24;
+            }
             if (m instanceof Gps) {
                 button(c, "points", tr("Points"), x + 6, y, 100, 16, false,
                         a -> client.setScreen(new WaypointScreen(this)));
@@ -147,6 +167,35 @@ public final class MoonScreen extends Screen {
             button(c, "reset" + m.name, tr("Reset"), x + w - 56, y, 50, 16, false, a -> m.reset());
             y += 21;
         }
+        return y;
+    }
+
+    private int drawSearch(DrawContext c, int x, int y, int w) {
+        String query = search.trim().toLowerCase(Locale.ROOT);
+        int found = 0;
+        for (Module m : MoonVisualClient.MODULES.all) {
+            // Matches the translated and the English names of the function and its category.
+            String text = (tr(m.name) + " " + m.name + " " + tr(m.category.title) + " " + m.category.title)
+                    .toLowerCase(Locale.ROOT);
+            if (!text.contains(query)) continue;
+            found++;
+            float t = hover("find" + m.name, over(x, y, w, 20));
+            box(c, x, y, w, 20, 5, Draw.mix(card(), Palette.accent(), t * 0.3f));
+            label(c, tr(m.name), x + 8, y + 6, ink());
+            String where = tr(m.category.title);
+            label(c, where, x + w - Draw.width(where) - 8, y + 6, Draw.fade(ink(), 0.6f));
+            hits.add(new Hit(x, y, w, 20, a -> {
+                category = m.category;
+                expanded = m;
+                reveal = m;
+                openSetting = null;
+                search = "";
+                searching = false;
+                scroll = 0;
+            }));
+            y += 23;
+        }
+        if (found == 0) label(c, tr("Nothing found"), x + 8, y + 4, ink());
         return y;
     }
 
@@ -267,6 +316,7 @@ public final class MoonScreen extends Screen {
 
     @Override public boolean mouseClicked(double x, double y, int button) {
         if (closing || button != 0) return false;
+        searching = false;
         for (int i = hits.size() - 1; i >= 0; i--) {
             if (hits.get(i).has(x, y)) { hits.get(i).action().run(x); return true; }
         }
@@ -296,6 +346,16 @@ public final class MoonScreen extends Screen {
             MoonVisualClient.config.save();
             return true;
         }
+        if (searching) {
+            if (key == GLFW.GLFW_KEY_BACKSPACE) {
+                if (!search.isEmpty()) search = search.substring(0, search.length() - 1);
+                scroll = 0;
+            } else if (key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_ENTER) {
+                search = "";
+                searching = false;
+            }
+            return true;
+        }
         if (listeningKey) {
             boolean taken = MoonVisualClient.MODULES.all.stream().anyMatch(m -> m.key == key);
             if (key != GLFW.GLFW_KEY_ESCAPE && !taken) {
@@ -314,6 +374,13 @@ public final class MoonScreen extends Screen {
         return super.keyPressed(key, scan, mods);
     }
     @Override public boolean charTyped(char chr, int mods) {
+        if (searching) {
+            if (search.length() < 24 && (Character.isLetterOrDigit(chr) || " _-’'".indexOf(chr) >= 0)) {
+                search += chr;
+                scroll = 0;
+            }
+            return true;
+        }
         if (category == Category.PROFILES && profileName.length() < 24
                 && (Character.isLetterOrDigit(chr) || " _-".indexOf(chr) >= 0)) {
             profileName += chr;

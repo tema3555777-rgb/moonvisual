@@ -8,10 +8,18 @@ public final class ModuleManager {
     public final ClearWeather weather = new ClearWeather();
     public final Crosshair crosshair = new Crosshair();
     public final FullBright fullBright = new FullBright();
+    public final SwordSkins swordSkins = new SwordSkins();
     public final List<Module> all = List.of(
             new ScreenTint(), new Watermark(), new FpsDisplay(), new Coordinates(), new Keystrokes(),
             crosshair, new Trail(), new HitParticles(), time, weather,
-            fullBright, new TargetHud(), new TargetEsp(), new ChineseHat(), new Wings(), new PotionHud(), new Gps(), new HitSounds(), new MainMenu(),
+            fullBright, new TargetHud(), new TargetEsp(), new ChineseHat(), new Wings(), swordSkins, new GhostEsp(), new KillEffects(), new Pet(),
+            new PlayerTrail("Rainbow Trail", PlayerTrail.Kind.RAINBOW, 0xFFFF70C0),
+            new PlayerTrail("Moon Trail", PlayerTrail.Kind.MOON, 0xFFE4DAFF),
+            new PlayerTrail("Star Trail", PlayerTrail.Kind.STAR, 0xFFFFE070),
+            new PlayerTrail("Water Trail", PlayerTrail.Kind.WATER, 0xFF3FA8FF),
+            new PlayerTrail("Neon Trail", PlayerTrail.Kind.NEON, 0xFF9B6CFF),
+            new PlayerTrail("Particle Trail", PlayerTrail.Kind.PARTICLE, 0xFF70F0FF),
+            new PlayerTrail("Simple Trail", PlayerTrail.Kind.SIMPLE, 0xFFB49CFF), new PotionHud(), new Gps(), new HitSounds(), new MainMenu(),
             new Hitboxes(), new Aura(), new JumpRings(),
             new HeadAccessory("Halo", HeadAccessory.Kind.HALO, 0xFFFFE9A0),
             new HeadAccessory("Horns", HeadAccessory.Kind.HORNS, 0xFFB01830),

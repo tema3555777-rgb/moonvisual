@@ -36,6 +36,9 @@ public final class Draw {
     public static void logo(DrawContext ctx, int x, int y, int size, int color) {
         ctx.drawTexture(RenderLayer::getGuiTextured, LOGO, x, y, 0, 0, size, size, size, size, color);
     }
+    public static void image(DrawContext ctx, Identifier id, int x, int y, int size) {
+        ctx.drawTexture(RenderLayer::getGuiTextured, id, x, y, 0, 0, size, size, size, size);
+    }
     public static int fade(int color, float alpha) {
         return (Math.round((color >>> 24) * alpha) << 24) | (color & 0xFFFFFF);
     }
