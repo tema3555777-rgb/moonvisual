@@ -1,1 +1,10 @@
-{ "key.moonvisual.menu": "Открыть Moon Visual", "category.moonvisual": "Moon Visual" }
+{
+  "key.moonvisual.menu": "Открыть Moon Visual",
+  "category.moonvisual": "Moon Visual",
+  "moonvisual.category.hud": "Интерфейс",
+  "moonvisual.category.visuals": "Визуалы",
+  "moonvisual.category.world": "Мир",
+  "moonvisual.category.settings": "Настройки",
+  "moonvisual.category.keybinds": "Клавиши",
+  "moonvisual.category.profiles": "Профили"
+}
