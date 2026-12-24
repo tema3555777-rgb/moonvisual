@@ -13,7 +13,7 @@ public final class ChineseHat extends Cosmetic {
     private final NumberSetting size = add(new NumberSetting("Size", 1, 0.6, 2, 0.1));
     private final NumberSetting lift = add(new NumberSetting("Height offset", 0, -0.2, 0.4, 0.02));
 
-    public ChineseHat() { super("Chinese Hat", Category.VISUALS); }
+    public ChineseHat() { super("Chinese Hat", Category.WINGS); }
 
     @Override public void onWorld(Canvas c, MinecraftClient client) {
         var p = visibleBody(client);

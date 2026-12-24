@@ -1,0 +1,37 @@
+{
+ "hit.bell": {
+  "sounds": [
+   "moonvisual:bell"
+  ]
+ },
+ "hit.classic": {
+  "sounds": [
+   "moonvisual:classic"
+  ]
+ },
+ "hit.critical": {
+  "sounds": [
+   "moonvisual:critical"
+  ]
+ },
+ "hit.mouse": {
+  "sounds": [
+   "moonvisual:mouse"
+  ]
+ },
+ "hit.electric": {
+  "sounds": [
+   "moonvisual:electric"
+  ]
+ },
+ "hit.metal": {
+  "sounds": [
+   "moonvisual:metal"
+  ]
+ },
+ "hit.space": {
+  "sounds": [
+   "moonvisual:space"
+  ]
+ }
+}

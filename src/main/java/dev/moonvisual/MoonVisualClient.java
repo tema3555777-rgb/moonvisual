@@ -2,6 +2,9 @@ package dev.moonvisual;
 
 import dev.moonvisual.config.ConfigManager;
 import dev.moonvisual.gui.MoonScreen;
+import dev.moonvisual.gui.MoonTitleScreen;
+import dev.moonvisual.module.MainMenu;
+import net.minecraft.client.gui.screen.TitleScreen;
 import dev.moonvisual.module.Module;
 import dev.moonvisual.module.ModuleManager;
 import dev.moonvisual.render.Canvas;
@@ -64,6 +67,9 @@ public final class MoonVisualClient implements ClientModInitializer {
                 if (client.currentScreen == null) client.setScreen(new MoonScreen());
             }
             tickModules(client);
+            if (MainMenu.CUSTOM.get() && client.currentScreen instanceof TitleScreen) {
+                client.setScreen(new MoonTitleScreen());
+            }
         });
         WorldRenderEvents.AFTER_ENTITIES.register(context -> {
             MinecraftClient client = MinecraftClient.getInstance();

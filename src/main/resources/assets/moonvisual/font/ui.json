@@ -1,2 +1,1 @@
-{ "providers": [ { "type": "ttf", "file": "moonvisual:poppins.ttf", "size": 9.0, "oversample": 4.0, "shift": [0, 0.5] },
-  { "type": "reference", "id": "minecraft:default" } ] }
+{"providers": [{"type": "ttf", "file": "moonvisual:poppins.ttf", "size": 9.0, "oversample": 4.0, "shift": [0, 0.5]}, {"type": "ttf", "file": "moonvisual:cyrillic.ttf", "size": 8.5, "oversample": 4.0, "shift": [0, 0.5]}, {"type": "reference", "id": "minecraft:default"}]}

@@ -1,5 +1,7 @@
 package dev.moonvisual.gui;
 
+import static dev.moonvisual.util.Lang.tr;
+
 import dev.moonvisual.module.TargetHud;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -22,7 +24,7 @@ public final class HudEditScreen extends Screen {
 
     @Override public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         ctx.fill(0, 0, width, height, 0x60000008);
-        String hint = "Drag the panel. Esc to finish.";
+        String hint = tr("Drag the panel. Esc to finish.");
         Draw.text(ctx, hint, (width - Draw.width(hint)) / 2, 12, 0xFFFFFFFF);
         hud.draw(ctx, client, client.player, 1, 0.05f);
     }

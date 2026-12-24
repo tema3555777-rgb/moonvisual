@@ -1,5 +1,7 @@
 package dev.moonvisual.gui;
 
+import static dev.moonvisual.util.Lang.tr;
+
 import dev.moonvisual.MoonVisualClient;
 import dev.moonvisual.module.*;
 import dev.moonvisual.module.Module;
@@ -86,7 +88,7 @@ public final class MoonScreen extends Screen {
 
         int ty = y + 36;
         for (Category cat : Category.values()) {
-            button(c, cat, cat.title, x + 8, ty, SIDE - 16, 20, cat == category, m -> {
+            button(c, cat, tr(cat.title), x + 8, ty, SIDE - 16, 20, cat == category, m -> {
                 category = cat; binding = null; status = ""; expanded = null; openSetting = null; scroll = 0; page.set(0);
                 if (cat == Category.PROFILES) profiles = MoonVisualClient.config.profileNames();
             });
@@ -121,7 +123,7 @@ public final class MoonScreen extends Screen {
         boolean opened = expanded == m || m.enabled == null;
         float t = hover(m, over(x, y, w, 24));
         box(c, x, y, w, 24, 6, Draw.mix(card(), Palette.accent(), t * 0.2f));
-        label(c, m.name, x + 9, y + 8, ink());
+        label(c, tr(m.name), x + 9, y + 8, ink());
         if (m.enabled != null) {
             bindButton(c, m, x + w - 98, y + 4);
             hits.add(new Hit(x, y, w - 102, 24, a -> { expanded = expanded == m ? null : m; openSetting = null; }));
@@ -130,32 +132,40 @@ public final class MoonScreen extends Screen {
         y += 27;
         if (opened) {
             for (Setting s : m.settings) y = drawSetting(c, s, x + 6, y, w - 12);
+            if (m instanceof Gps) {
+                button(c, "points", tr("Points"), x + 6, y, 100, 16, false,
+                        a -> client.setScreen(new WaypointScreen(this)));
+            }
+            if (m instanceof HitSounds sounds) {
+                button(c, "hear", tr("Play normal"), x + 6, y, 96, 16, false, a -> sounds.preview(client, false));
+                button(c, "hearCrit", tr("Play critical"), x + 106, y, 100, 16, false, a -> sounds.preview(client, true));
+            }
             if (m instanceof TargetHud hud && client.player != null) {
-                button(c, "drag", "Drag with mouse", x + 6, y, 100, 16, false,
+                button(c, "drag", tr("Drag with mouse"), x + 6, y, 100, 16, false,
                         a -> client.setScreen(new HudEditScreen(hud, this)));
             }
-            button(c, "reset" + m.name, "Reset", x + w - 56, y, 50, 16, false, a -> m.reset());
+            button(c, "reset" + m.name, tr("Reset"), x + w - 56, y, 50, 16, false, a -> m.reset());
             y += 21;
         }
         return y;
     }
 
     private void bindButton(DrawContext c, Module m, int x, int y) {
-        String text = binding == m ? "Press..." : Binds.name(m.key);
+        String text = binding == m ? tr("Press...") : m.key < 0 ? tr("Bind") : Binds.name(m.key);
         while (text.length() > 1 && Draw.width(text) > 48) text = text.substring(0, text.length() - 1);
         button(c, "bind" + m.name, text, x, y, 60, 16, binding == m, a -> {
             binding = m;
-            status = "Press a key. Delete removes, Esc cancels";
+            status = tr("Press a key. Delete removes, Esc cancels");
         });
     }
 
     private int drawBinds(DrawContext c, int x, int y, int w) {
-        label(c, status.isEmpty() ? "Click a button, then press a key" : status, x + 3, y + 3, ink());
+        label(c, status.isEmpty() ? tr("Click a button, then press a key") : status, x + 3, y + 3, ink());
         y += 17;
         for (Module m : MoonVisualClient.MODULES.all) {
             if (m.enabled == null) continue;
             box(c, x, y, w, 20, 5, card());
-            label(c, m.name, x + 8, y + 6, ink());
+            label(c, tr(m.name), x + 8, y + 6, ink());
             bindButton(c, m, x + w - 64, y + 2);
             y += 23;
         }
@@ -171,7 +181,7 @@ public final class MoonScreen extends Screen {
 
     private void slider(DrawContext c, String name, String value, double fraction, int x, int y, int w,
                         DoubleConsumer set) {
-        label(c, name, x + 3, y + 2, ink());
+        label(c, tr(name), x + 3, y + 2, ink());
         label(c, value, x + w - Draw.width(value) - 3, y + 2, ink());
         box(c, x + 3, y + 13, w - 6, 4, 2, 0xFF55526A);
         box(c, x + 3, y + 13, Math.max(4, (int) ((w - 6) * fraction)), 4, 2, Palette.accent());
@@ -188,19 +198,19 @@ public final class MoonScreen extends Screen {
             slider(c, n.name, v, n.fraction(), x, y, w, n::setFraction);
             return y + 22;
         }
-        label(c, s.name, x + 3, y + 4, ink());
+        label(c, tr(s.name), x + 3, y + 4, ink());
         if (s instanceof BooleanSetting b) {
             toggle(c, b, x + w - 26, y + 2);
             return y + 18;
         }
         if (s instanceof ModeSetting mode) {
-            button(c, s, mode.get(), x + w - 100, y, 100, 16, false,
+            button(c, s, tr(mode.get()), x + w - 100, y, 100, 16, false,
                     a -> openSetting = openSetting == s ? null : s);
             y += 19;
             if (openSetting == s) {
                 for (String option : mode.options) {
-                    button(c, s.name + option, option, x + w - 100, y, 100, 15, mode.is(option),
-                            a -> { mode.read(option); openSetting = null; });
+                    button(c, s.name + option, tr(option), x + w - 100, y, 100, 15, mode.is(option),
+                            a -> { mode.read(option); openSetting = null; status = ""; });
                     y += 16;
                 }
             }
@@ -223,8 +233,8 @@ public final class MoonScreen extends Screen {
     }
 
     private int drawKeyRow(DrawContext c, int x, int y, int w) {
-        String key = listeningKey ? "Press a key..." : MoonVisualClient.menuKey.getBoundKeyLocalizedText().getString();
-        label(c, "Menu key", x + 9, y + 5, ink());
+        String key = listeningKey ? tr("Press a key...") : Binds.name(InputUtil.fromTranslationKey(MoonVisualClient.menuKey.getBoundKeyTranslationKey()).getCode());
+        label(c, tr("Menu key"), x + 9, y + 5, ink());
         button(c, "bind", key, x + w - 100, y, 100, 18, listeningKey, a -> listeningKey = true);
         return y + 22;
     }
@@ -232,9 +242,9 @@ public final class MoonScreen extends Screen {
     private int drawProfiles(DrawContext c, int x, int y, int w) {
         var config = MoonVisualClient.config;
         box(c, x, y, w - 62, 20, 5, card());
-        label(c, profileName.isEmpty() ? "Type a name..." : profileName + "_", x + 7, y + 6, ink());
-        button(c, "save", "Save", x + w - 58, y, 58, 20, false, a -> {
-            status = config.saveProfile(profileName) ? "Saved" : "Enter a valid name";
+        label(c, profileName.isEmpty() ? tr("Type a name...") : profileName + "_", x + 7, y + 6, ink());
+        button(c, "save", tr("Save"), x + w - 58, y, 58, 20, false, a -> {
+            status = config.saveProfile(profileName) ? tr("Saved") : tr("Enter a valid name");
             profiles = config.profileNames();
         });
         y += 23;
@@ -243,12 +253,12 @@ public final class MoonScreen extends Screen {
         for (String name : profiles) {
             box(c, x, y, w, 22, 5, card());
             label(c, name, x + 8, y + 7, ink());
-            button(c, "load" + name, "Load", x + w - 98, y + 3, 44, 16, false,
-                    a -> status = config.loadProfile(name) ? "Loaded " + name : "Could not load");
-            button(c, "del" + name, "Delete", x + w - 50, y + 3, 46, 16, false, a -> {
+            button(c, "load" + name, tr("Load"), x + w - 98, y + 3, 44, 16, false,
+                    a -> status = config.loadProfile(name) ? tr("Loaded") + " " + name : tr("Could not load"));
+            button(c, "del" + name, tr("Delete"), x + w - 50, y + 3, 46, 16, false, a -> {
                 config.deleteProfile(name);
                 profiles = config.profileNames();
-                status = "Deleted " + name;
+                status = tr("Deleted") + " " + name;
             });
             y += 25;
         }
@@ -276,11 +286,11 @@ public final class MoonScreen extends Screen {
         if (binding != null) {
             if (key == GLFW.GLFW_KEY_DELETE || key == GLFW.GLFW_KEY_BACKSPACE) {
                 binding.key = -1;
-                status = "Removed";
+                status = tr("Removed");
             } else if (key != GLFW.GLFW_KEY_ESCAPE && key >= 0) {
                 String used = Binds.conflict(client, binding, key, scan);
-                if (used == null) { binding.key = key; status = "Saved"; }
-                else status = "Key is used by: " + used;
+                if (used == null) { binding.key = key; status = tr("Saved"); }
+                else status = tr("Key is used by:") + " " + tr(used);
             } else status = "";
             binding = null;
             MoonVisualClient.config.save();

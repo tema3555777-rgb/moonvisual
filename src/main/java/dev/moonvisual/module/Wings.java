@@ -9,7 +9,7 @@ import net.minecraft.util.math.Vec3d;
 
 public final class Wings extends Cosmetic {
     private final ModeSetting model = add(new ModeSetting("Model",
-            "Angel white", "Black", "Neon", "Blue", "Violet", "Demon", "Moon cosmic", "Galaxy"));
+            "Angel white", "Black", "Neon", "Blue", "Violet", "Demon", "Moon cosmic", "Galaxy", "Ice", "Fire"));
     private final BooleanSetting custom = add(new BooleanSetting("Use custom color", false));
     private final ColorSetting color = add(new ColorSetting("Custom color", 0xFFFF78C8));
     private final NumberSetting size = add(new NumberSetting("Size", 1, 0.6, 2, 0.1));
@@ -28,6 +28,8 @@ public final class Wings extends Cosmetic {
             case "Demon" -> 0xFF8A1528;
             case "Moon cosmic" -> 0xFF2B2466;
             case "Galaxy" -> 0xFF4A1E7A;
+            case "Ice" -> 0xFFB5F0FF;
+            case "Fire" -> 0xFFFF6A1E;
             default -> 0xFFF4F4FF;
         };
     }
@@ -64,7 +66,11 @@ public final class Wings extends Cosmetic {
                 pts[i] = root.add(out.multiply(outline[i][0] * s)).add(0, outline[i][1] * s, 0);
             }
             for (int i = 0; i + 1 < pts.length; i++) {
-                c.triangle(root, pts[i], pts[i + 1], Canvas.alpha(main, i % 2 == 0 ? 1f : 0.75f));
+                float shade = i % 2 == 0 ? 1f : 0.75f;
+                if (model.is("Fire")) shade *= 0.75f + 0.25f * (float) Math.sin(time * 11 + i * 2);
+                c.triangle(root, pts[i], pts[i + 1], Canvas.alpha(main, shade));
+                if (model.is("Fire")) c.line(pts[i], pts[i + 1], 0.04, 0xFFFFD040);
+                if (model.is("Ice")) c.line(root, pts[i], 0.015, 0xE0FFFFFF);
                 if (model.is("Neon")) c.line(pts[i], pts[i + 1], 0.025, tint() | 0xFF000000);
                 if (demon) c.line(root, pts[i], 0.025, Canvas.alpha(0xFF2A0A10, (float) (opacity.get() / 100)));
             }

@@ -1,5 +1,7 @@
 package dev.moonvisual.module;
 
+import static dev.moonvisual.util.Lang.tr;
+
 import dev.moonvisual.gui.Anim;
 import dev.moonvisual.gui.Draw;
 import dev.moonvisual.setting.*;
@@ -75,8 +77,8 @@ public final class TargetHud extends Module {
         String cut = name;
         while (cut.length() > 1 && Draw.width(cut) > WIDTH - 48) cut = cut.substring(0, cut.length() - 1);
         Draw.text(ctx, cut, 42, 6, Draw.fade(0xFFFFFFFF, a));
-        String info = String.format("%.1f HP  %.1f m", entity.getHealth() + entity.getAbsorptionAmount(),
-                client.player.distanceTo(entity));
+        String info = String.format("%.1f %s  %.1f %s", entity.getHealth() + entity.getAbsorptionAmount(), tr("HP"),
+                client.player.distanceTo(entity), tr("m"));
         Draw.text(ctx, info, 42, 18, Draw.fade(0xFFC8C4E0, a));
         int barWidth = WIDTH - 48;
         Draw.rect(ctx, 42, 31, barWidth, 5, 2, Draw.fade(0xFF3A3752, a));
